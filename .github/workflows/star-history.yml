@@ -18,7 +18,36 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
+      - name: Check refresh configuration
+        id: configuration
+        env:
+          INGEST_TOKEN: ${{ secrets.STAR_HISTORY_INGEST_TOKEN }}
+          STAR_HISTORY_ENDPOINT: ${{ vars.STAR_HISTORY_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "${INGEST_TOKEN//[[:space:]]/}" ]] || missing+=("Actions secret STAR_HISTORY_INGEST_TOKEN")
+          [[ -n "${STAR_HISTORY_ENDPOINT//[[:space:]]/}" ]] || missing+=("Actions variable STAR_HISTORY_ENDPOINT")
+
+          if (( ${#missing[@]} > 0 )); then
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            {
+              echo "### Star History refresh is not configured"
+              echo
+              echo "No repository snapshot was sent and no chart data was refreshed."
+              echo "Configure your own Star History service before enabling refreshes in this repository."
+              echo
+              printf -- '- Missing %s\n' "${missing[@]}"
+            } >> "${GITHUB_STEP_SUMMARY}"
+
+            echo "::notice::Skipped optional Star History refresh because its Actions configuration is missing. See the job summary."
+            exit 0
+          fi
+
+          echo "enabled=true" >> "${GITHUB_OUTPUT}"
+
       - name: Send authenticated repository snapshot
+        if: steps.configuration.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INGEST_TOKEN: ${{ secrets.STAR_HISTORY_INGEST_TOKEN }}
