@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 const REMOTE_USER_AGENT: &str = "Codex-X";
-const REMOTE_TIMEOUT: Duration = Duration::from_secs(5);
+const REMOTE_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct RemoteSource<'a> {
@@ -224,6 +224,11 @@ mod tests {
 
         assert_eq!(value, "valid");
         assert_eq!(calls, ["cdn"]);
+    }
+
+    #[test]
+    fn remote_sync_tolerates_slow_proxy_cold_start() {
+        assert_eq!(REMOTE_TIMEOUT, Duration::from_secs(30));
     }
 
     #[test]
